@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
-from app.models.vacancy import Vacancy, UserSearch, UserFavorite
+from app.models.vacancy import Vacancy, UserSearch, UserFavorite, SearchResult
 from app.services.hh_service import HeadHunterService
 from typing import List, Optional
 import logging
@@ -110,8 +110,8 @@ class VacancyService:
 
         return query.order_by(desc(Vacancy.published_at)).limit(limit).all()
 
-    def save_user_search(self, telegram_user_id: int, search_text: str, area: Optional[str] = None):
-        """Save user search query"""
+    def save_user_search(self, telegram_user_id: int, search_text: str, area: Optional[str] = None) -> UserSearch:
+        """Save user search query and return the search object"""
         user_search = UserSearch(
             telegram_user_id=telegram_user_id,
             search_text=search_text,
@@ -119,6 +119,8 @@ class VacancyService:
         )
         self.db.add(user_search)
         self.db.commit()
+        self.db.refresh(user_search)
+        return user_search
 
     def add_to_favorites(self, telegram_user_id: int, vacancy_hh_id: str) -> bool:
         """
@@ -155,6 +157,28 @@ class VacancyService:
 
         return self.db.query(Vacancy).filter(
             Vacancy.hh_id.in_(vacancy_ids)
+        ).order_by(desc(Vacancy.published_at)).all()
+
+    def link_search_results(self, search_id: int, vacancies: List[Vacancy]):
+        """Link search with found vacancies"""
+        for vacancy in vacancies:
+            search_result = SearchResult(
+                search_id=search_id,
+                vacancy_id=vacancy.id
+            )
+            self.db.add(search_result)
+        self.db.commit()
+
+    def get_search_results(self, search_id: int) -> List[Vacancy]:
+        """Get vacancies for a specific search"""
+        search_results = self.db.query(SearchResult).filter(
+            SearchResult.search_id == search_id
+        ).all()
+
+        vacancy_ids = [sr.vacancy_id for sr in search_results]
+
+        return self.db.query(Vacancy).filter(
+            Vacancy.id.in_(vacancy_ids)
         ).order_by(desc(Vacancy.published_at)).all()
 
     async def close(self):

@@ -151,7 +151,7 @@ async def process_area_selection(callback: CallbackQuery, state: FSMContext):
 
     try:
         # Save search history
-        service.save_user_search(
+        user_search = service.save_user_search(
             telegram_user_id=callback.from_user.id,
             search_text=query,
             area=area
@@ -163,6 +163,10 @@ async def process_area_selection(callback: CallbackQuery, state: FSMContext):
             area=area,
             max_pages=3
         )
+
+        # Link search with found vacancies
+        if new_vacancies:
+            service.link_search_results(user_search.id, new_vacancies)
 
         if not new_vacancies:
             await callback.message.edit_text(

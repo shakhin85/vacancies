@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# Environment
+.env.example
+
+# Test files
+test_*.py
+tests/
+
+# Documentation
+*.md
+docs/
+
+# Alembic (будет в контейнере)
+# alembic/
+
+# Local data
+*.db
+*.sqlite

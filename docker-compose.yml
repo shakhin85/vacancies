@@ -3,7 +3,7 @@ version: '3.8'
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: vacancies-postgres
+    container_name: vacancies_postgres
     environment:
       POSTGRES_USER: vacancies_user
       POSTGRES_PASSWORD: vacancies_pass
@@ -12,6 +12,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vacancies_user -d vacancies_db"]
       interval: 10s
@@ -20,16 +21,34 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: vacancies-redis
+    container_name: vacancies_redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  bot:
+    build: .
+    container_name: vacancies_bot
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # If you need proxy on VPS, uncomment:
+    # network_mode: host
+    # Or set proxy via environment:
+    # environment:
+    #   - TELEGRAM_PROXY_URL=http://proxy:port
 
 volumes:
   postgres_data:

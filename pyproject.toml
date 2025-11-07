@@ -17,4 +17,5 @@ dependencies = [
     "pydantic-settings>=2.6.0",
     "python-dotenv>=1.0.1",
     "apscheduler>=3.10.4",
+    "aiohttp-socks>=0.10.1",
 ]
